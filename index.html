@@ -163,7 +163,7 @@ dialog[open]::backdrop{animation:clarityFade 180ms ease}
 .voice-overlay{animation:clarityFade 160ms ease}
 button.micb.on,button.vfab.on,.voice-hold.on{animation:clarityMicPulse 1.4s ease-in-out infinite!important}
 @media(prefers-reduced-motion:reduce){dialog[open],dialog[open]::backdrop,.voice-overlay,button.on{animation:none!important}button{transition:none!important}}
-</style><style>.np-account-strip{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-behavior:smooth;scrollbar-width:none;padding:6px 2px 10px;min-width:0;max-width:100%;touch-action:pan-x}.np-account-strip::-webkit-scrollbar{display:none}.np-account-strip button{flex:0 0 auto;min-width:92px;min-height:44px;white-space:nowrap;border-radius:12px;padding:10px 16px}.np-account-strip button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--panel2))}</style></head>
+</style><style>.np-account-strip{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-behavior:smooth;scrollbar-width:none;padding:6px 2px 10px;min-width:0;max-width:100%;touch-action:pan-x}.np-account-strip::-webkit-scrollbar{display:none}.np-account-strip button{flex:0 0 auto;min-width:92px;min-height:44px;white-space:nowrap;border-radius:12px;padding:10px 16px}.np-account-strip button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--panel2))}</style><style>#quickProgressFill{transition:width 280ms cubic-bezier(.25,.8,.25,1)}@media(prefers-reduced-motion:reduce){#quickProgressFill{transition:none}}</style></head>
 <body>
 <div class="wrap">
 <aside class="sidebar">
@@ -686,5 +686,7 @@ async function sync(){const plugin=window.Capacitor?.Plugins?.ClarityWidget;if(!
 card.oninput=()=>{prefs={name:E('widgetName').value,opacity:Number(E('widgetOpacity').value),showVerse:E('widgetVerse').checked,showCash:E('widgetCash').checked};localStorage.setItem('clarity.widget.prefs',JSON.stringify(prefs));sync()};
 setInterval(sync,1000);document.addEventListener('visibilitychange',sync);window.addEventListener('focus',sync);sync();
 })();
+</script><script>
+window.clarityAndroidBack=()=>{const dialogs=[...document.querySelectorAll('dialog[open]')];const picker=document.getElementById('nativePicker');if(picker?.open){picker.close();return true}const voice=document.querySelector('.voice-overlay');if(voice){const buttons=voice.querySelectorAll('button');if(buttons.length>1){buttons[buttons.length-1].click();return true}}if(dialogs.length){dialogs[dialogs.length-1].close();return true}if(document.querySelector('.section.active')?.id!=='overview'){nav('overview');return true}return false};
 </script></body>
 </html>
