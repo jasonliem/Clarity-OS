@@ -1,0 +1,8 @@
+{
+  "appId": "com.jasonliem.clarityos",
+  "appName": "Clarity OS",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
