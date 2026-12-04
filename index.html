@@ -560,5 +560,37 @@ const month=E('txMonth'), header=E('finance').querySelector('.sectiontitle');con
 const adj=E('adNow');E('adSave').textContent='Save balance';const old=E('adSave').onclick;E('adSave').onclick=()=>{old();sync()};
 install();const originalRender=render;render=function(){originalRender();install()};document.addEventListener('click',()=>requestAnimationFrame(sync));document.addEventListener('input',sync);document.addEventListener('change',sync);new MutationObserver(()=>{install()}).observe(document.body,{childList:true,subtree:true});if(window.visualViewport){const resize=()=>document.documentElement.style.setProperty('--visible-height',window.visualViewport.height+'px');window.visualViewport.addEventListener('resize',resize);resize()}
 })();
+</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+(()=>{
+const card=document.createElement('div');card.className='card';card.style.marginBottom='16px';card.innerHTML='<h3>Clarity Cloud</h3><p class="muted" id="cloudStatus">Local mode · your data stays on this device</p><div id="cloudLogin"><input id="cloudEmail" type="email" autocomplete="username" placeholder="Email" style="width:100%;margin-bottom:8px"><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Password" style="width:100%;margin-bottom:8px"><button class="primary" id="cloudSignIn">Sign in</button></div><div id="cloudControls" hidden><p class="muted" id="cloudAccount"></p><div class="actions"><button class="primary" id="cloudSync">Sync now</button><button id="cloudOut">Sign out</button></div></div>';
+document.querySelector('#settings .sectiontitle').after(card);
+const status=t=>document.getElementById('cloudStatus').textContent=t;
+if(!window.supabase){status('Cloud unavailable · local mode');return}
+const db=window.supabase.createClient('https://axsaiqdwsasbrmugtqkq.supabase.co','sb_publishable_DSmiIT_cA-hKeXtL5x2vEg_j99_7xdE');
+const fields=['tasks','transactions','notes','open','bud','rec','cats','accs','catIcons','accMeta'];
+const snapshot=()=>Object.fromEntries(fields.filter(k=>state[k]!==undefined).map(k=>[k,state[k]]));
+const canonical=o=>JSON.stringify(o,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+let user=null,busy=false;
+const metaKey=()=> 'clarity.cloud.base.'+user.id;
+const base=()=>{try{return JSON.parse(localStorage.getItem(metaKey()))}catch{return null}};
+const mark=(row)=>localStorage.setItem(metaKey(),JSON.stringify({version:row.version,data:canonical(row.data)}));
+const apply=row=>{localStorage.setItem('clarity.cloud.beforePull.'+Date.now(),JSON.stringify(state));for(const k of fields)if(Object.hasOwn(row.data,k))state[k]=row.data[k];syncLists();save();mark(row)};
+async function sync(){if(!user||busy)return;busy=true;const button=document.getElementById('cloudSync');button.disabled=true;try{
+const id=user.id;status('Checking cloud…');const {data:row,error}=await db.from('clarity_data').select('data,version').eq('user_id',id).maybeSingle();if(error)throw error;if(user?.id!==id)return;
+const local=snapshot(),str=canonical(local),b=base();
+if(!row){if(!await askOk('Upload the data currently on this device to your new cloud account?','Upload data')){status('Not synced');return}const res=await db.from('clarity_data').insert({user_id:id,data:local}).select('data,version').single();if(res.error)throw res.error;mark(res.data)}
+else if(str===canonical(row.data)){mark(row)}
+else if(b&&str===b.data){if(!await askOk('Download newer cloud data? A local recovery copy will be kept.','Download')){status('Not synced');return}apply(row)}
+else if(b&&b.version===row.version&&b.data===canonical(row.data)){if(!await askOk('Upload local changes to cloud?','Upload changes')){status('Not synced');return}const res=await db.from('clarity_data').update({data:local}).eq('user_id',id).eq('version',row.version).select('data,version').maybeSingle();if(res.error)throw res.error;if(!res.data)throw Error('Cloud changed. Try again.');mark(res.data)}
+else {status('Different local and cloud data · no changes made');if(await askOk('This device and cloud contain different data. Download cloud data and replace the current local data? A local recovery copy will be kept. Cancel to keep both unchanged.','Download cloud')){apply(row)}else return}
+status('Synced · '+new Date().toLocaleTimeString());
+}catch(e){status('Sync stopped · '+(e.message||'Connection unavailable'))}finally{busy=false;button.disabled=false}}
+function show(u){user=u;document.getElementById('cloudLogin').hidden=!!u;document.getElementById('cloudControls').hidden=!u;document.getElementById('cloudAccount').textContent=u?.email||'';status(u?'Signed in · sync manually to protect your data':'Local mode · data remains on this device')}
+document.getElementById('cloudSignIn').onclick=async()=>{try{status('Signing in…');const {data,error}=await db.auth.signInWithPassword({email:document.getElementById('cloudEmail').value.trim(),password:document.getElementById('cloudPassword').value});if(error)throw error;document.getElementById('cloudPassword').value='';show(data.user)}catch(e){status(e.message)}};
+document.getElementById('cloudSync').onclick=sync;
+document.getElementById('cloudOut').onclick=async()=>{if(busy)return;const {error}=await db.auth.signOut();if(error)status(error.message);else show(null)};
+db.auth.getSession().then(({data})=>show(data.session?.user||null)).catch(()=>status('Cloud unavailable'));
+})();
 </script></body>
 </html>
