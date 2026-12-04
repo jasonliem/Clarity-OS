@@ -47,6 +47,15 @@ jobs:
           s=p.read_text().replace('</manifest>','<uses-permission android:name="android.permission.RECORD_AUDIO" /></manifest>')
           p.write_text(s)
           PY
+      - name: Respect Android system bars
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=next(Path('android/app/src/main/java').rglob('MainActivity.java'))
+          s=p.read_text()
+          s=s.replace('extends BridgeActivity {}','extends BridgeActivity {\n    @Override public void onCreate(android.os.Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), true);\n        android.view.View root = findViewById(android.R.id.content);\n        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {\n            androidx.core.graphics.Insets bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() | androidx.core.view.WindowInsetsCompat.Type.displayCutout());\n            if (android.os.Build.VERSION.SDK_INT >= 35) v.setPadding(bars.left, bars.top, bars.right, bars.bottom);\n            return insets;\n        });\n        androidx.core.view.ViewCompat.requestApplyInsets(root);\n    }\n}')
+          p.write_text(s)
+          PY
       - run: npx cap sync android
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
