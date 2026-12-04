@@ -664,9 +664,17 @@ let nativeSpeechBusy=false;
 async function nativeSpeech(el,btn,auto){
  if(nativeSpeechBusy)return;
  nativeSpeechBusy=true;btn.classList.add('on');
- try{const plugin=window.Capacitor?.Plugins?.ClaritySpeech;if(!plugin)throw Error('Update the Android app to enable speech');const result=await plugin.recognize({language:LANG});if(result.text){el.value=(el.value?el.value+' ':'')+smartCase(result.text);el.dispatchEvent(new Event('input',{bubbles:true}));if(auto)$(auto).click()}}
- catch(e){toast(e.message||'Android speech unavailable')}
- finally{nativeSpeechBusy=false;btn.classList.remove('on')}
+ const overlay=document.createElement('div');overlay.className='voice-overlay';overlay.innerHTML='<div class="voice-status">Listening…</div><div class="voice-wave">'+ '<i></i>'.repeat(31)+'</div><div>Speak naturally</div><div><button type="button">Stop</button><button type="button">Cancel</button></div>';
+ (btn.closest('dialog[open]')||document.body).append(overlay);
+ let sub,timer,cancelled=false;const start=Date.now();
+ try{const plugin=window.Capacitor?.Plugins?.ClaritySpeech;if(!plugin)throw Error('Update the Android app to enable speech');
+ overlay.querySelectorAll('button')[0].onclick=()=>{overlay.firstChild.textContent='Processing…';clearInterval(timer);plugin.stop().catch(()=>{})};
+ overlay.querySelectorAll('button')[1].onclick=()=>{cancelled=true;plugin.cancel().catch(()=>{})};
+ sub=await plugin.addListener('level',e=>{const level=Math.max(0,Math.min(1,(e.rms+2)/12));overlay.querySelectorAll('i').forEach((bar,i)=>bar.style.height=(5+level*42*(.25+.75*Math.abs(Math.sin(i*1.7+Date.now()/160))))+'px')});
+ timer=setInterval(()=>overlay.firstChild.textContent='Listening · '+Math.floor((Date.now()-start)/1000)+'s',250);
+ const result=await plugin.recognize({language:LANG});if(!cancelled&&result.text){el.value=(el.value?el.value+' ':'')+smartCase(result.text);el.dispatchEvent(new Event('input',{bubbles:true}));if(auto)$(auto).click()}}
+ catch(e){if(!cancelled)toast(e.message||'Android speech unavailable')}
+ finally{clearInterval(timer);if(sub)sub.remove().catch(()=>{});overlay.remove();nativeSpeechBusy=false;btn.classList.remove('on')}
 }
 </script></body>
 </html>
