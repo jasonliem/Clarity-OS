@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'index.html'
       - 'android-build/**'
       - '.github/workflows/android.yml'
 permissions:
