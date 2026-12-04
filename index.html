@@ -676,5 +676,15 @@ async function nativeSpeech(el,btn,auto){
  catch(e){if(!cancelled)toast(e.message||'Android speech unavailable')}
  finally{clearInterval(timer);if(sub)sub.remove().catch(()=>{});overlay.remove();nativeSpeechBusy=false;btn.classList.remove('on')}
 }
+</script><script>
+(()=>{if(!window.Capacitor?.isNativePlatform?.())return;
+const E=id=>document.getElementById(id);let prefs={name:'Jason Liem',opacity:90,showVerse:true,showCash:true};try{Object.assign(prefs,JSON.parse(localStorage.getItem('clarity.widget.prefs')||'{}'))}catch(e){}
+const card=document.createElement('div');card.className='card';card.innerHTML='<h3>Home screen widget</h3><label>Greeting name<input id="widgetName"></label><label>Background opacity<input id="widgetOpacity" type="range" min="30" max="100"></label><label><input id="widgetVerse" type="checkbox"> Bible verse</label><label><input id="widgetCash" type="checkbox"> Monthly cash flow</label>';E('settings').append(card);
+E('widgetName').value=prefs.name;E('widgetOpacity').value=prefs.opacity;E('widgetVerse').checked=prefs.showVerse;E('widgetCash').checked=prefs.showCash;
+let last='',busy=false;
+async function sync(){const plugin=window.Capacitor?.Plugins?.ClarityWidget;if(!plugin||busy)return;busy=true;try{const t=state.tasks.filter(t=>!t.date||t.date===today()),done=t.filter(t=>t.done).length,m=sums(monthTransactions()),cs=getComputedStyle(document.documentElement),data=JSON.stringify({...prefs,verse:E('vText').textContent+' '+E('vRef').textContent,tasks:"Today's tasks · "+done+' / '+t.length,progress:t.length?Math.round(done/t.length*100):0,cash:money(m.income-m.expense),details:'Income '+money(m.income)+' · Expense '+money(m.expense),bg:cs.getPropertyValue('--bg').trim(),fg:cs.getPropertyValue('--text').trim(),accent:cs.getPropertyValue('--accent').trim()});if(data!==last){await plugin.snapshot({data});last=data}const a=(await plugin.action()).action;if(a){nav('overview');if(a==='voice')nativeSpeech(E('vin'),E('overviewMic'),'vroute');else if(['task','expense','income','transfer'].includes(a))document.querySelector('[data-quick-action="'+a+'"]').click()}}catch(e){}finally{busy=false}}
+card.oninput=()=>{prefs={name:E('widgetName').value,opacity:Number(E('widgetOpacity').value),showVerse:E('widgetVerse').checked,showCash:E('widgetCash').checked};localStorage.setItem('clarity.widget.prefs',JSON.stringify(prefs));sync()};
+setInterval(sync,1000);document.addEventListener('visibilitychange',sync);window.addEventListener('focus',sync);sync();
+})();
 </script></body>
 </html>
