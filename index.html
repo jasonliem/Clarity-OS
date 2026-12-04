@@ -148,6 +148,21 @@ dialog .dlg input:not([type=checkbox]):not([type=color]):not([type=range]),dialo
 #noteDialog #noteContent{width:100%;padding:14px 16px!important;line-height:1.5}
 #tdPrev{overflow-wrap:anywhere}
 @media(max-width:700px){#td .dlg,#dg .dlg,#noteDialog .dlg,#taskEdit .dlg{padding-left:20px!important;padding-right:20px!important;width:100%;box-sizing:border-box}}
+</style><style>
+button.micb{position:absolute;top:50%;right:4px;transform:translateY(-50%)!important;display:grid!important;place-items:center;padding:0!important;width:34px;height:34px;line-height:1}
+.mw.ta button.micb{top:6px;transform:none!important}
+.micb svg,.vfab svg,.quick-action-icon svg{display:block;margin:auto;flex:none}
+button.vfab{display:grid;place-items:center;padding:0!important}
+button,.quick-action,.mobiletop button{transition:background-color 160ms ease,color 160ms ease,filter 120ms ease,opacity 160ms ease!important}
+button:active{filter:brightness(.84)}
+@keyframes clarityDialogIn{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+@keyframes clarityFade{from{opacity:0}to{opacity:1}}
+@keyframes clarityMicPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 30%,transparent)}50%{box-shadow:0 0 0 6px transparent}}
+dialog[open]{animation:clarityDialogIn 200ms cubic-bezier(.2,.75,.25,1)}
+dialog[open]::backdrop{animation:clarityFade 180ms ease}
+.voice-overlay{animation:clarityFade 160ms ease}
+button.micb.on,button.vfab.on,.voice-hold.on{animation:clarityMicPulse 1.4s ease-in-out infinite!important}
+@media(prefers-reduced-motion:reduce){dialog[open],dialog[open]::backdrop,.voice-overlay,button.on{animation:none!important}button{transition:none!important}}
 </style></head>
 <body>
 <div class="wrap">
@@ -538,7 +553,7 @@ w(0,'RIFF');v.setUint32(4,36+len*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true)
 for(let i=0;i<len;i++){const x=Math.max(-1,Math.min(1,out[i]));v.setInt16(44+i*2,x<0?x*32768:x*32767,true)}return ab}
 async function aiTranscribe(ab){const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${AI.model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':AI.key},body:JSON.stringify({contents:[{parts:[{text:'Transcribe this audio exactly as spoken. The speaker may use Indonesian, English, or a mix of both; keep every word in the language it was spoken. Output only the transcript, with no quotes or commentary. Keep amounts as spoken (for example 10k, 10 ribu, 1,5 juta).'},{inline_data:{mime_type:'audio/wav',data:b64(ab)}}]}],generationConfig:{temperature:0}})}),j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);return j.candidates[0].content.parts.map(p=>p.text||'').join('').trim()}
 let recSt=null;
-async function listen(el,btn,auto=el.dataset.auto){if(recSt){recSt.stop();return}
+async function listen(el,btn,auto=el.dataset.auto){if(window.Capacitor?.isNativePlatform?.())return nativeSpeech(el,btn,auto);if(recSt){recSt.stop();return}
 if(!hasAuto()||!navigator.mediaDevices||!window.MediaRecorder)return speak(el,btn,auto);
 let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return toast('Microphone is blocked. Allow it in your browser’s site settings.',null,4500)}
 const mr=new MediaRecorder(stream),chunks=[],C=window.AudioContext||window.webkitAudioContext,ctx=new C(),an=ctx.createAnalyser();an.fftSize=1024;ctx.createMediaStreamSource(stream).connect(an);const buf=new Uint8Array(an.fftSize);let heard=false,quiet=Date.now();const t0=Date.now(),stop=()=>{if(mr.state!=='inactive')mr.stop()};
@@ -583,7 +598,7 @@ async function hold(el,btn,auto){if(session)return;const a={btn,el,auto,ended:fa
 const done=t=>{if(!a.cancel&&t){if(el===E('noteContent')&&!nd.open)nd.showModal();el.value=(el.value?el.value+' ':'')+smartCase(t);el.dispatchEvent(new Event('input',{bubbles:true}));if(auto)E(auto).click()}};
 try{if(!hasAuto()||!window.MediaRecorder||!navigator.mediaDevices){if(window.Capacitor?.isNativePlatform?.()&&!hasAuto())throw Error('Set up Gemini API key and model in Settings for Android voice transcription.');const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)throw Error('Voice unavailable in this browser');const r=new SR();a.sr=r;r.lang=LANG;r.continuous=true;r.interimResults=true;let t='';r.onresult=e=>{t=Array.from(e.results).map(x=>x[0].transcript).join(' ')};r.onerror=e=>{if(!a.cancel)toast('Voice: '+e.error)};r.onend=()=>{clean();done(t)};if(a.ended){clean();return}r.start();timer=setInterval(()=>overlay.firstChild.textContent='Listening · '+Math.floor((Date.now()-start)/1000)+'s',200);return}
 stream=await navigator.mediaDevices.getUserMedia({audio:true});if(a.ended){clean();return}mr=new MediaRecorder(stream);const chunks=[];mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};mr.onstop=async()=>{if(a.cancel){clean();return}overlay.firstChild.textContent='Processing…';clearInterval(timer);stream.getTracks().forEach(t=>t.stop());try{const t=await aiTranscribe(await toWav(new Blob(chunks,{type:mr.mimeType})));clean();done(t)}catch(e){clean();toast('Transcription failed: '+e.message)}};mr.start();const C=window.AudioContext||window.webkitAudioContext;let an,buf;if(C){ctx=new C();an=ctx.createAnalyser();an.fftSize=256;ctx.createMediaStreamSource(stream).connect(an);buf=new Uint8Array(an.frequencyBinCount)}timer=setInterval(()=>{overlay.firstChild.textContent='Listening · '+Math.floor((Date.now()-start)/1000)+'s';if(an){an.getByteFrequencyData(buf);overlay.querySelectorAll('i').forEach((b,i)=>b.style.height=(5+buf[i*2]/255*48)+'px')}},100);if(navigator.vibrate)navigator.vibrate(15)}catch(e){clean();toast(e.message||'Microphone unavailable')}}
-const targets=new Map([[E('overviewMic'),[E('vin'),'vroute']],[taskbar.lastChild.lastChild,[E('tq'),'tqAdd']],[finbar.lastChild.lastChild,[E('qt'),'qadd']],[nb.lastChild.lastChild,[E('noteContent'),null]]]);document.querySelectorAll('.micb').forEach(b=>{const el=b.parentElement.querySelector('input,textarea');if(el)targets.set(b,[el,el.dataset.auto])});targets.forEach(([el,auto],b)=>{b.classList.add('voice-hold');let y=0,held=false;b.addEventListener('pointerdown',e=>{if(prefs.voice!=='hold'||e.button!==0)return;e.preventDefault();if(session)return;held=true;y=e.clientY;try{b.setPointerCapture(e.pointerId)}catch(e){}hold(el,b,auto)});b.addEventListener('pointermove',e=>{if(held&&session?.btn===b){session.cancel=y-e.clientY>65;session.hint.textContent=session.cancel?'Release to cancel':'Release to finish · Slide up to cancel'}});const end=e=>{if(!held)return;held=false;if(session?.btn===b){if(e.type==='pointercancel'&&session.cancel)session.cancel=true;session.stop?.();if(navigator.vibrate)navigator.vibrate(10)}};b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('lostpointercapture',end);window.addEventListener('pointerup',end,true);window.addEventListener('touchend',end,true);window.addEventListener('blur',end);b.addEventListener('click',e=>{if(prefs.voice==='hold'&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation()}},true)});
+const targets=new Map([[E('overviewMic'),[E('vin'),'vroute']],[taskbar.lastChild.lastChild,[E('tq'),'tqAdd']],[finbar.lastChild.lastChild,[E('qt'),'qadd']],[nb.lastChild.lastChild,[E('noteContent'),null]]]);document.querySelectorAll('.micb').forEach(b=>{const el=b.parentElement.querySelector('input,textarea');if(el)targets.set(b,[el,el.dataset.auto])});targets.forEach(([el,auto],b)=>{b.classList.add('voice-hold');let y=0,held=false;b.addEventListener('pointerdown',e=>{if(prefs.voice!=='hold'||e.button!==0||window.Capacitor?.isNativePlatform?.()&&!hasAuto())return;e.preventDefault();if(session)return;held=true;y=e.clientY;try{b.setPointerCapture(e.pointerId)}catch(e){}hold(el,b,auto)});b.addEventListener('pointermove',e=>{if(held&&session?.btn===b){session.cancel=y-e.clientY>65;session.hint.textContent=session.cancel?'Release to cancel':'Release to finish · Slide up to cancel'}});const end=e=>{if(!held)return;held=false;if(session?.btn===b){if(e.type==='pointercancel'&&session.cancel)session.cancel=true;session.stop?.();if(navigator.vibrate)navigator.vibrate(10)}};b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('lostpointercapture',end);window.addEventListener('pointerup',end,true);window.addEventListener('touchend',end,true);window.addEventListener('blur',end);b.addEventListener('click',e=>{if(prefs.voice==='hold'&&e.detail!==0&&!(window.Capacitor?.isNativePlatform?.()&&!hasAuto())){e.preventDefault();e.stopImmediatePropagation()}},true)});
 })();
 </script><script>
 (()=>{
@@ -644,5 +659,14 @@ db.auth.getSession().then(({data})=>show(data.session?.user||null)).catch(()=>st
 })();
 </script><script>
 (()=>{const paths={close:'M6 6l12 12M18 6L6 18',chevron:'m9 18 6-6-6-6',plus:'M12 5v14M5 12h14',back:'m15 18-6-6 6-6',delete:'M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3'};const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';function polish(){document.querySelectorAll('button').forEach(b=>{if(b.querySelector('svg')||b.closest('.igrid,.chip-list,.sw,.acs'))return;const t=b.textContent.trim();const k=({'×':'close','✕':'close','›':'chevron','‹':'back','＋':'plus','+':'plus'})[t];if(k){b.setAttribute('aria-label',b.getAttribute('aria-label')||({close:'Close',chevron:'Next',back:'Previous',plus:'Add'})[k]);b.innerHTML=svg(k)}});document.querySelectorAll('.native-trigger i').forEach(i=>{if(!i.querySelector('svg'))i.innerHTML=svg('chevron')})}polish();let pending=false;new MutationObserver(()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;polish()})}).observe(document.body,{childList:true,subtree:true});})();
+</script><script>
+let nativeSpeechBusy=false;
+async function nativeSpeech(el,btn,auto){
+ if(nativeSpeechBusy)return;
+ nativeSpeechBusy=true;btn.classList.add('on');
+ try{const plugin=window.Capacitor?.Plugins?.ClaritySpeech;if(!plugin)throw Error('Update the Android app to enable speech');const result=await plugin.recognize({language:LANG});if(result.text){el.value=(el.value?el.value+' ':'')+smartCase(result.text);el.dispatchEvent(new Event('input',{bubbles:true}));if(auto)$(auto).click()}}
+ catch(e){toast(e.message||'Android speech unavailable')}
+ finally{nativeSpeechBusy=false;btn.classList.remove('on')}
+}
 </script></body>
 </html>
