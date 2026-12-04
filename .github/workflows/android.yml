@@ -101,6 +101,15 @@ jobs:
           (base/'res/drawable/widget_transfer.xml').write_text("<vector xmlns:android=\"http://schemas.android.com/apk/res/android\" android:width=\"24dp\" android:height=\"24dp\" android:viewportWidth=\"24\" android:viewportHeight=\"24\"><path android:pathData=\"M3 8h18l-4-4M21 16H3l4 4\" android:strokeColor=\"#8bb7ff\" android:strokeWidth=\"1.8\" android:strokeLineCap=\"round\" android:strokeLineJoin=\"round\" android:fillColor=\"#00000000\"/></vector>")
           (base/'res/drawable/widget_voice.xml').write_text("<vector xmlns:android=\"http://schemas.android.com/apk/res/android\" android:width=\"24dp\" android:height=\"24dp\" android:viewportWidth=\"24\" android:viewportHeight=\"24\"><path android:pathData=\"M9 4a3 3 0 0 1 6 0v8a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3\" android:strokeColor=\"#8bb7ff\" android:strokeWidth=\"1.8\" android:strokeLineCap=\"round\" android:strokeLineJoin=\"round\" android:fillColor=\"#00000000\"/></vector>")
           PY
+      - name: Handle Android system back
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=next(Path('android/app/src/main/java').rglob('MainActivity.java'))
+          s=p.read_text()
+          s=s.replace('extends BridgeActivity {','extends BridgeActivity {'+"\n private long lastBack=0;\n private boolean backPending=false;\n @Override public void onBackPressed(){ if(backPending)return; if(getBridge()==null){super.onBackPressed();return;} backPending=true;getBridge().getWebView().evaluateJavascript(\"typeof window.clarityAndroidBack === 'function' && window.clarityAndroidBack()\", result->{backPending=false;if(\"true\".equals(result)){lastBack=0;return;}long now=android.os.SystemClock.elapsedRealtime();if(now-lastBack<2000){finish();}else{lastBack=now;android.widget.Toast.makeText(this,\"Press back again to exit\",android.widget.Toast.LENGTH_SHORT).show();}}); }\n")
+          p.write_text(s)
+          PY
       - run: npx cap sync android
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
