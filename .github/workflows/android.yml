@@ -47,14 +47,19 @@ jobs:
           s=p.read_text().replace('</manifest>','<uses-permission android:name="android.permission.RECORD_AUDIO" /></manifest>')
           p.write_text(s)
           PY
-      - name: Respect Android system bars
+      - name: Configure edge-to-edge system bars
         run: |
           python - <<'PY'
           from pathlib import Path
           p=next(Path('android/app/src/main/java').rglob('MainActivity.java'))
-          s=p.read_text()
-          s=s.replace('extends BridgeActivity {}','extends BridgeActivity {\n    @Override public void onCreate(android.os.Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), true);\n        android.view.View root = findViewById(android.R.id.content);\n        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {\n            androidx.core.graphics.Insets bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() | androidx.core.view.WindowInsetsCompat.Type.displayCutout());\n            if (android.os.Build.VERSION.SDK_INT >= 35) v.setPadding(bars.left, bars.top, bars.right, bars.bottom);\n            return insets;\n        });\n        androidx.core.view.ViewCompat.requestApplyInsets(root);\n    }\n}')
+          s=p.read_text().replace('extends BridgeActivity {}',"extends BridgeActivity {\n    @Override public void onCreate(android.os.Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);\n        getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);\n        getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);\n        if(android.os.Build.VERSION.SDK_INT>=29){getWindow().setStatusBarContrastEnforced(false);getWindow().setNavigationBarContrastEnforced(false);}\n        android.view.View root=findViewById(android.R.id.content);\n        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root,(v,insets)->{\n            androidx.core.graphics.Insets bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() | androidx.core.view.WindowInsetsCompat.Type.displayCutout());\n            v.setPadding(bars.left,bars.top,bars.right,bars.bottom);\n            return androidx.core.view.WindowInsetsCompat.CONSUMED;\n        });\n        androidx.core.view.ViewCompat.requestApplyInsets(root);\n        android.webkit.WebView web=getBridge().getWebView();\n        web.addJavascriptInterface(new Object(){\n            @android.webkit.JavascriptInterface public void theme(String color,boolean light){\n                runOnUiThread(()->{\n                    try{int c=android.graphics.Color.parseColor(color);root.setBackgroundColor(c);web.setBackgroundColor(c);getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(c));}catch(Exception ignored){}\n                    androidx.core.view.WindowInsetsControllerCompat controller=androidx.core.view.WindowCompat.getInsetsController(getWindow(),root);\n                    controller.setAppearanceLightStatusBars(light);\n                    controller.setAppearanceLightNavigationBars(light);\n                });\n            }\n        },\"ClarityBars\");\n    }\n}")
           p.write_text(s)
+          p=Path('www/index.html')
+          s=p.read_text()
+          script="""<script>
+          (()=>{function bars(){if(!window.ClarityBars)return;let c=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();if(!/^#[0-9a-f]{6}$/i.test(c))return;let n=parseInt(c.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;window.ClarityBars.theme(c,(r*299+g*587+b*114)/1000>155)};new MutationObserver(bars).observe(document.documentElement,{attributes:true});window.addEventListener('load',bars);bars()})();
+          </script>"""
+          p.write_text(s.replace('</body>',script+'</body>'))
           PY
       - name: Add native Android speech bridge
         run: |
