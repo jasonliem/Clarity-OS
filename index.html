@@ -957,6 +957,7 @@ html body header .head #reminderButton .badge{margin-left:5px;line-height:17px;m
 </style>
 <style id="unified-quick-actions">
 :is(#overview .quick-card .quick-grid,#finance .finance-actions,#tasks .task-quick){display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:13px}
+#tasks .task-quick{grid-template-columns:repeat(2,minmax(0,1fr))}
 #tasks .task-quick{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
 :is(#overview .quick-card,#finance .finance-actions,#tasks .task-quick) button.action{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;height:74px;min-height:74px;min-width:0;width:100%;margin:0;padding:10px 3px;border-radius:12px;font-size:clamp(10px,2.8vw,13px);white-space:nowrap;background:color-mix(in srgb,var(--theme-card,#26334c) 75%,var(--theme-bg,#0c101b))!important;border:1px solid color-mix(in srgb,var(--orbit-accent) 25%,transparent)!important;box-shadow:inset 0 1px #ffffff0a;transition:transform 180ms ease,box-shadow 180ms ease,background 180ms ease,border-color 180ms ease}
 :is(#overview .quick-card,#finance .finance-actions,#tasks .task-quick) button.action .icon{display:block;width:24px;height:24px;flex:0 0 24px;margin:0;stroke-width:1.7;color:#a9bfff}
