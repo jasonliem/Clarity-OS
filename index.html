@@ -1021,4 +1021,4 @@ html body :is(#overview .quick-grid,#finance .finance-actions){grid-template-col
 @media(prefers-reduced-motion:reduce){html body .rail button:active{transform:none}}
 </style><script>
 (()=>{const root=document.documentElement;const meta=document.querySelector('meta[name="theme-color"]');function syncSystemBars(){const bg=getComputedStyle(root).getPropertyValue('--theme-bg').trim()||'#0c101b';meta.content=bg;const status=window.Capacitor?.Plugins?.StatusBar;if(status){Promise.resolve(status.setStyle({style:'DARK'})).catch(()=>{});Promise.resolve(status.setBackgroundColor({color:bg})).catch(()=>{});}}new MutationObserver(syncSystemBars).observe(root,{attributes:true,attributeFilter:['style','data-v2-theme']});document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncSystemBars()});syncSystemBars();})();
-</script></html>
+</script><style>html body #tasks .task-quick{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%;max-width:none}html body #tasks .task-quick>button.action{width:100%;min-width:0;max-width:none;grid-column:auto!important}</style></html>
