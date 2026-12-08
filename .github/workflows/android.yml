@@ -102,6 +102,26 @@ jobs:
           (base/'res/drawable/widget_transfer.xml').write_text("<vector xmlns:android=\"http://schemas.android.com/apk/res/android\" android:width=\"24dp\" android:height=\"24dp\" android:viewportWidth=\"24\" android:viewportHeight=\"24\"><path android:pathData=\"M3 8h18l-4-4M21 16H3l4 4\" android:strokeColor=\"#8bb7ff\" android:strokeWidth=\"1.8\" android:strokeLineCap=\"round\" android:strokeLineJoin=\"round\" android:fillColor=\"#00000000\"/></vector>")
           (base/'res/drawable/widget_voice.xml').write_text("<vector xmlns:android=\"http://schemas.android.com/apk/res/android\" android:width=\"24dp\" android:height=\"24dp\" android:viewportWidth=\"24\" android:viewportHeight=\"24\"><path android:pathData=\"M9 4a3 3 0 0 1 6 0v8a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3\" android:strokeColor=\"#8bb7ff\" android:strokeWidth=\"1.8\" android:strokeLineCap=\"round\" android:strokeLineJoin=\"round\" android:fillColor=\"#00000000\"/></vector>")
           PY
+      - name: Split Cosmos widgets into independent providers
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          base=Path('android/app/src/main')
+          java=next((base/'java').rglob('ClarityWidget.java')).parent
+          p=java/'ClarityWidget.java'
+          s=p.read_text()
+          s=s.replace('for(int id:m.getAppWidgetIds(new ComponentName(c,ClarityWidget.class)))draw(c,m,id);','for(Class<?> cls:new Class<?>[]{ClarityWidget.class,TasksWidget.class,ActionsWidget.class,CashWidget.class})for(int id:m.getAppWidgetIds(new ComponentName(c,cls)))draw(c,m,id);')
+          s=s.replace('m.updateAppWidget(id,v);','String kind=m.getAppWidgetInfo(id)==null?"":m.getAppWidgetInfo(id).provider.getClassName(); if(kind.endsWith("TasksWidget")){v.setViewVisibility(R.id.taskbox,View.VISIBLE);v.setViewVisibility(R.id.cashbox,View.GONE);v.setViewVisibility(R.id.verse,View.GONE);v.setTextViewText(R.id.greeting,"Tasks");for(int x:new int[]{R.id.task,R.id.expense,R.id.income,R.id.transfer,R.id.taskicon,R.id.expenseicon,R.id.incomeicon,R.id.transfericon})v.setViewVisibility(x,View.GONE);for(int k=0;k<3;k++)v.setViewVisibility(rows[k],list!=null&&list.optJSONObject(k)!=null&&h>=140?View.VISIBLE:View.GONE);}else if(kind.endsWith("ActionsWidget")){v.setViewVisibility(R.id.taskbox,View.GONE);v.setViewVisibility(R.id.cashbox,View.GONE);v.setViewVisibility(R.id.verse,View.GONE);v.setTextViewText(R.id.greeting,"Quick actions");}else if(kind.endsWith("CashWidget")){v.setViewVisibility(R.id.taskbox,View.GONE);v.setViewVisibility(R.id.cashbox,View.VISIBLE);v.setViewVisibility(R.id.verse,View.GONE);v.setTextViewText(R.id.greeting,"Cash flow");for(int x:new int[]{R.id.task,R.id.expense,R.id.income,R.id.transfer,R.id.taskicon,R.id.expenseicon,R.id.incomeicon,R.id.transfericon})v.setViewVisibility(x,View.GONE);}m.updateAppWidget(id,v);')
+          p.write_text(s)
+          manifest=base/'AndroidManifest.xml'
+          xml=manifest.read_text()
+          for cls,label,height in [('TasksWidget','Clarity Tasks',160),('ActionsWidget','Clarity Quick Actions',80),('CashWidget','Clarity Cash Flow',140)]:
+              (java/(cls+'.java')).write_text('package com.jasonliem.clarityos; public class '+cls+' extends ClarityWidget {}')
+              name=cls.lower()+'_info'
+              (base/'res/xml'/(name+'.xml')).write_text('<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" android:minWidth="180dp" android:minHeight="'+str(height)+'dp" android:minResizeWidth="120dp" android:minResizeHeight="80dp" android:resizeMode="horizontal|vertical" android:initialLayout="@layout/clarity_widget" android:updatePeriodMillis="1800000" android:widgetCategory="home_screen"/>')
+              xml=xml.replace('</application>','<receiver android:name=".'+cls+'" android:exported="false" android:label="'+label+'"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/'+name+'"/></receiver></application>')
+          manifest.write_text(xml)
+          PY
       - name: Handle Android system back
         run: |
           python - <<'PY'
