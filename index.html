@@ -697,14 +697,14 @@ function renderCategories() {
   const add=byId('addCategory');
   byId('categoryChoices').replaceChildren(...entryOptions(
     categories().map(([name,icon])=>[name,name,icon]),selectedCategory,
-    value=>{selectedCategory=value;renderCategories();}
+    value=>{selectedCategory=value;renderCategories();if(dialog.open&&entryStep===1)advanceEntry();}
   ),add);
 }
 function renderAccounts() {
   const options=Object.keys(opening).map(name=>[name,name,accountIcons[name] || 'work']);
   function picker(container,label,selection,select,excluded) {
     const choices=node('div','','choices account-choices');
-    choices.append(...entryOptions(options.filter(([name])=>name!==excluded),selection,value=>{select(value);renderAccounts();container.querySelector('[aria-pressed=true]')?.focus();}));
+    choices.append(...entryOptions(options.filter(([name])=>name!==excluded),selection,value=>{select(value);if(dialog.open&&(entryStep===1||entryStep===2))advanceEntry();else renderAccounts();}));
     container.append(node('strong',label),choices);
   }
   const single=byId('accountField'), transfer=byId('transferFields');
@@ -1060,4 +1060,7 @@ html body .task-list-card .task-tools{display:flex;align-items:center;gap:6px;fl
 html body .task-list-card #taskRemaining{margin-left:auto;white-space:nowrap;font-size:11px}
 html body .task-list-card .day-footer{height:30px;display:flex;align-items:center;justify-content:center;margin-top:6px}
 html body .task-list-card .day-footer button{background:none!important;border:0!important;box-shadow:none!important;color:var(--orbit-accent);font-size:12px;padding:4px 10px}
-</style><style>html body .transaction-editor [hidden]{display:none!important}.edit-amount-panel{display:grid;gap:12px;text-align:center}.edit-amount-panel output{font-size:30px;font-weight:650;padding:18px 0;color:var(--orbit-accent);overflow-wrap:anywhere}.edit-amount-panel .keypad{display:grid;gap:5px}.edit-amount-panel .key{min-height:44px}.edit-sign{display:flex;gap:8px;justify-content:center}.edit-amount-panel .save{min-height:44px}.edit-amount-panel small:empty{display:none}#taskFill{transition:stroke-dashoffset 550ms cubic-bezier(.2,.8,.2,1)}@media(prefers-reduced-motion:reduce){#taskFill{transition:none}}</style></html>
+</style><style>html body .transaction-editor [hidden]{display:none!important}.edit-amount-panel{display:grid;gap:12px;text-align:center}.edit-amount-panel output{font-size:30px;font-weight:650;padding:18px 0;color:var(--orbit-accent);overflow-wrap:anywhere}.edit-amount-panel .keypad{display:grid;gap:5px}.edit-amount-panel .key{min-height:44px}.edit-sign{display:flex;gap:8px;justify-content:center}.edit-amount-panel .save{min-height:44px}.edit-amount-panel small:empty{display:none}#taskFill{transition:stroke-dashoffset 550ms cubic-bezier(.2,.8,.2,1)}@media(prefers-reduced-motion:reduce){#taskFill{transition:none}}</style><style>
+#tasks.screen:not([hidden]) .task-quick{animation:card-in 460ms cubic-bezier(.18,.75,.22,1) 80ms both}
+@media(prefers-reduced-motion:reduce){#tasks.screen:not([hidden]) .task-quick{animation:none!important}}
+</style></html>
