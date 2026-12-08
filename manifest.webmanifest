@@ -1,83 +1,30 @@
 {
- "name": "Clarity OS",
- "short_name": "Clarity OS",
- "description": "Tasks, money and notes in one private dashboard.",
- "start_url": "./",
- "scope": "./",
- "display": "standalone",
- "orientation": "portrait",
- "background_color": "#0b1017",
- "theme_color": "#0b1017",
- "icons": [
-  {
-   "src": "icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png",
-   "purpose": "any"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "any"
-  },
-  {
-   "src": "icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png",
-   "purpose": "maskable"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "maskable"
-  }
- ],
- "shortcuts": [
-  {
-   "name": "Quick add entry",
-   "short_name": "Add entry",
-   "url": "./?a=entry",
-   "icons": [
+  "id": "./",
+  "name": "Clarity OS \u00b7 Cosmos",
+  "short_name": "Clarity OS",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c101b",
+  "theme_color": "#0c101b",
+  "icons": [
     {
-     "src": "icon-192.png",
-     "sizes": "192x192",
-     "type": "image/png"
-    }
-   ]
-  },
-  {
-   "name": "Add task",
-   "short_name": "Add task",
-   "url": "./?a=task",
-   "icons": [
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
-     "src": "icon-192.png",
-     "sizes": "192x192",
-     "type": "image/png"
-    }
-   ]
-  },
-  {
-   "name": "Ask AI",
-   "short_name": "Ask AI",
-   "url": "./?a=ai",
-   "icons": [
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
-     "src": "icon-192.png",
-     "sizes": "192x192",
-     "type": "image/png"
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
-   ]
-  }
- ],
- "id": "clarity-os",
- "lang": "en",
- "dir": "ltr",
- "categories": [
-  "finance",
-  "productivity",
-  "lifestyle"
- ]
+  ]
 }
