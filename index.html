@@ -1094,4 +1094,14 @@ html body #bankDialog>#bankSave,html body #categoryDialog>#catSave{flex:none;wid
 @media(min-width:741px){.clarity-picker-scroll{display:contents}}
 </style><script>
 (()=>{for(const [id,saveId] of [['bankDialog','bankSave'],['categoryDialog','catSave']]){const d=byId(id),head=d.querySelector('.head'),save=byId(saveId),body=node('div','','clarity-picker-scroll');for(const el of [...d.children])if(el!==head&&el!==save)body.append(el);d.insertBefore(body,save);new MutationObserver(()=>{if(d.open)body.scrollTop=0}).observe(d,{attributes:true,attributeFilter:['open']})}})();
+</script><style>
+#finance #activity li:not(.day-heading):not(.empty){align-items:center!important}
+#finance #activity li>strong{align-self:center!important;line-height:1.35;margin:0!important}
+#finance #activity .activity-edit{align-self:center!important}
+.clarity-accent-toggle{width:100%;display:flex!important;align-items:center;gap:10px;justify-content:flex-start;text-align:left;min-height:44px;margin:12px 0 8px}
+.clarity-accent-toggle .accent-dot{margin-left:auto;width:24px;height:24px;border-radius:50%;border:1px solid #ffffff40;flex:none}
+.clarity-accent-toggle svg{width:18px;height:18px;flex:none;transform:none!important;transition:none!important}
+#bankPalette[hidden],#catPalette[hidden]{display:none!important}
+</style><script>
+(()=>{for(const [dialogId,paletteId] of [['bankDialog','bankPalette'],['categoryDialog','catPalette']]){const d=byId(dialogId),p=byId(paletteId),bank=dialogId==='bankDialog';const b=node('button','','ghost clarity-accent-toggle');b.type='button';const label=node('span','Accent color'),dot=node('span','','accent-dot'),arrow=node('span');b.append(label,dot,arrow);if(bank){const parent=p.parentElement;for(const n of [...parent.childNodes])if(n.nodeType===3&&n.textContent.trim()==='Accent color')n.remove();parent.insertBefore(b,p)}else{const old=p.previousElementSibling;if(old?.tagName==='LABEL'&&old.textContent.trim()==='Accent color')old.remove();p.before(b)}function update(){const selected=p.querySelector('[aria-pressed=true]');dot.style.background=bank?byId('bankColor').value:(selected?.style.getPropertyValue('--swatch')||byId('catPreviewIcon').style.getPropertyValue('--swatch'));b.setAttribute('aria-expanded',String(!p.hidden));arrow.innerHTML='<svg class="icon" viewBox="0 0 24 24"><path d="'+(p.hidden?'m6 9 6 6 6-6':'m6 15 6-6 6 6')+'"/></svg>'}function close(){p.hidden=true;update()}b.onclick=e=>{e.preventDefault();p.hidden=!p.hidden;update()};p.addEventListener('click',e=>{if(e.target.closest('button'))close()});new MutationObserver(update).observe(p,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed']});new MutationObserver(()=>{if(d.open)close()}).observe(d,{attributes:true,attributeFilter:['open']});close()}})();
 </script></html>
