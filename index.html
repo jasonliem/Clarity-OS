@@ -476,13 +476,20 @@ function renderTasks(id, tasks) {
       const checked=toggle.checked;
       const disappears=(id==='todayList'&&checked&&task.due&&task.due<today)||(id==='allTasks'&&((taskFilter==='pending'&&checked)||(taskFilter==='done'&&!checked)));
       task.done=checked;
-      if(!disappears||matchMedia('(prefers-reduced-motion: reduce)').matches){persist(checked?'Task completed.':'Task reopened.');return}
+      const save=()=>persist(checked?'Task completed.':'Task reopened.');
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches){save();return}
       row.classList.toggle('done',checked);
       toggle.disabled=true;
+      const title=row.querySelector('strong');
+      toggle.animate([{transform:'scale(1)'},{transform:'scale(.82)',offset:.3},{transform:'scale(1.08)',offset:.7},{transform:'scale(1)'}],{duration:220,easing:'ease-out'});
+      if(title)title.animate([{opacity:.55},{opacity:1}],{duration:220,easing:'ease-out'});
+      let saved=false;const finish=()=>{if(saved)return;saved=true;save()};
+      if(!disappears){setTimeout(finish,230);return}
       const list=byId(id),h=row.getBoundingClientRect().height,cs=getComputedStyle(row),gap=parseFloat(getComputedStyle(list).rowGap)||0;
-      row.style.boxSizing='border-box';row.style.overflow='hidden';
-      const a=row.animate([{opacity:1,height:h+'px',minHeight:h+'px',paddingTop:cs.paddingTop,paddingBottom:cs.paddingBottom,marginBottom:'0px',borderTopWidth:cs.borderTopWidth,borderBottomWidth:cs.borderBottomWidth},{opacity:1,height:h+'px',minHeight:h+'px',offset:.3},{opacity:0,height:'0px',minHeight:'0px',paddingTop:'0px',paddingBottom:'0px',marginBottom:-gap+'px',borderTopWidth:'0px',borderBottomWidth:'0px'}],{duration:400,easing:'cubic-bezier(.22,.75,.25,1)',fill:'forwards'});
-      let saved=false;const finish=()=>{if(saved)return;saved=true;persist(checked?'Task completed.':'Task reopened.');a.cancel()};a.onfinish=finish;a.oncancel=finish;setTimeout(finish,460);
+      const opacity=parseFloat(cs.opacity)||1;
+      row.style.boxSizing='border-box';row.style.overflow='hidden';row.style.flexShrink='0';row.style.transition='none';
+      const a=row.animate([{opacity,height:h+'px',minHeight:'0px',paddingTop:cs.paddingTop,paddingBottom:cs.paddingBottom,marginBottom:'0px',borderTopWidth:cs.borderTopWidth,borderBottomWidth:cs.borderBottomWidth},{opacity:0,height:'0px',minHeight:'0px',paddingTop:'0px',paddingBottom:'0px',marginBottom:-gap+'px',borderTopWidth:'0px',borderBottomWidth:'0px'}],{delay:160,duration:360,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+      a.onfinish=()=>{finish();a.cancel()};a.oncancel=finish;setTimeout(finish,580);
     };
     const details = node('span','','details');
     details.append(node('strong',task.title));
@@ -1154,4 +1161,10 @@ html body .rail.clarity-fluid button[data-page]:active{transform:scale(.94)}
 </style><script>
 (()=>{const d=byId('accountBento'),summary=d.querySelector('summary'),body=d.querySelector('.account-content'),arrow=d.querySelector('.account-chevron');let motion=null,wanted=d.open;const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;function icon(){arrow.innerHTML='<svg class="icon" viewBox="0 0 24 24"><path d="'+(wanted?'m6 15 6-6 6 6':'m6 9 6 6 6-6')+'"/></svg>'}summary.addEventListener('click',e=>{e.preventDefault();const start=d.getBoundingClientRect().height;wanted=!wanted;if(motion){motion.cancel();motion=null}if(wanted)d.open=true;icon();if(reduced()){d.open=wanted;d.style.overflow='';return}const end=summary.getBoundingClientRect().height+(wanted?body.getBoundingClientRect().height:0);d.style.overflow='hidden';const a=d.animate([{height:start+'px'},{height:end+'px'}],{duration:320,easing:'cubic-bezier(.22,.75,.25,1)',fill:'both'});motion=a;a.onfinish=()=>{if(motion!==a)return;d.open=wanted;a.cancel();motion=null;d.style.overflow='';icon()}});d.addEventListener('toggle',()=>{if(!motion)wanted=d.open;icon()});})();
 (()=>{const rail=document.querySelector('.rail'),indicator=document.createElement('div');indicator.className='clarity-dock-indicator';indicator.setAttribute('aria-hidden','true');rail.prepend(indicator);function position(){const b=rail.querySelector('[aria-current=page]');if(!b)return;const r=rail.getBoundingClientRect(),v=b.getBoundingClientRect();indicator.style.width=b.offsetWidth+'px';indicator.style.height=b.offsetHeight+'px';indicator.style.transform='translate('+(v.left-r.left-rail.clientLeft)+'px,'+(v.top-r.top-rail.clientTop)+'px)';}indicator.style.transition='none';position();rail.classList.add('clarity-fluid');requestAnimationFrame(()=>{indicator.style.transition=''});new MutationObserver(position).observe(rail,{subtree:true,attributes:true,attributeFilter:['aria-current']});new ResizeObserver(position).observe(rail);window.addEventListener('resize',position);})();
-</script></html>
+</script><style>
+#todayList .task,#allTasks .task{transition:opacity 220ms ease,background-color 220ms ease,color 220ms ease}
+#todayList .task .details strong,#allTasks .task .details strong{transition:color 220ms ease,text-decoration-color 220ms ease;text-decoration-line:line-through;text-decoration-color:transparent}
+#todayList .task.done .details strong,#allTasks .task.done .details strong{text-decoration-color:currentColor}
+#todayList .task input:disabled,#allTasks .task input:disabled{opacity:1}
+@media(prefers-reduced-motion:reduce){#todayList .task,#allTasks .task,#todayList .task .details strong,#allTasks .task .details strong{transition:none}}
+</style></html>
