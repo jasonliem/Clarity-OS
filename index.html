@@ -493,8 +493,7 @@ function renderTasks(id, tasks) {
     const details = node('span','','details');
     details.append(node('strong',task.title));
     const meta = [task.due ? (task.due===today?'Today':formatDay(task.due,{day:'numeric',month:'short'})) : '',task.time || ''].filter(Boolean);
-    if(meta.length||task.remind){const small=node('small',meta.join(' · '));if(task.remind){const bell=node('span','','task-meta-bell');bell.setAttribute('role','img');bell.setAttribute('aria-label','Reminder on');bell.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>';small.append(bell)}details.append(small)}
-
+    if(meta.length||task.remind){const m=node('small',meta.join(' · '),'compact-task-meta');if(task.remind){const bell=node('span','','compact-task-bell');bell.setAttribute('aria-label','Reminder on');bell.title='Reminder on';bell.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="12" height="12"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>';m.append(bell)}details.append(m)}
     label.append(toggle,details);
     row.append(label);
     if (id === 'allTasks') {
@@ -1223,4 +1222,17 @@ html body #allTasks .task .remove{min-height:30px!important;height:30px!importan
 .task-meta-bell{display:inline-flex;vertical-align:middle;margin-left:6px;align-items:center}.task-meta-bell svg{width:12px;height:12px}
 @media(max-width:700px){html body #overview .overview-task-head .task-ring{width:96px;height:96px;flex:0 0 96px}html body #overview .overview-task-head .task-ring strong{font-size:24px}html body #overview .overview-tasks{gap:9px}}
 @media(prefers-reduced-motion:reduce){html body :is(#todayList,#allTasks) .task .details strong{transition:none!important}}
+</style><style>
+#todayList .task,#allTasks .task{min-height:0!important;padding:8px 9px!important;gap:8px}
+#todayList .task label,#allTasks .task label{padding:0!important;gap:9px!important;min-height:0}
+#todayList .task .details,#allTasks .task .details{min-width:0;line-height:1.3}
+#todayList .task .details strong,#allTasks .task .details strong{display:inline!important;font-size:14px!important;line-height:1.35!important;position:static;background-image:linear-gradient(currentColor,currentColor);background-repeat:no-repeat;background-size:0% 1px;background-position:0 54%;box-decoration-break:clone;-webkit-box-decoration-break:clone;transition:background-size 300ms cubic-bezier(.2,.7,.3,1),color 250ms ease}
+#todayList .task.done .details strong,#allTasks .task.done .details strong{background-size:100% 1px}
+#todayList .task .details strong::after,#allTasks .task .details strong::after{content:none!important}
+#todayList .task .compact-task-meta,#allTasks .task .compact-task-meta{display:flex;align-items:center;gap:5px;font-size:11px!important;line-height:1.25!important;margin-top:3px!important;text-decoration:none!important}
+.compact-task-bell{display:inline-flex;align-items:center;flex:none;text-decoration:none!important}
+#todayList .task input[type=checkbox],#allTasks .task input[type=checkbox]{width:18px!important;height:18px!important;min-width:18px!important;flex:0 0 18px!important}
+#todayList .clarity-task-clip>.task{margin-bottom:5px!important}
+@media(max-width:600px){#overview .overview-task-head .task-ring{width:96px;height:96px;flex-basis:96px}#overview .overview-task-head .task-ring strong{font-size:24px}#overview .overview-tasks{gap:8px}}
+@media(prefers-reduced-motion:reduce){#todayList .task .details strong,#allTasks .task .details strong{transition:none!important}}
 </style></html>
