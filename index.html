@@ -492,8 +492,8 @@ function renderTasks(id, tasks) {
     };
     const details = node('span','','details');
     details.append(node('strong',task.title));
-    const meta = [task.due ? (task.due===today?'Today':formatDay(task.due,{day:'numeric',month:'short'})) : '',task.time || ''].filter(Boolean);
-    if(meta.length||task.remind){const m=node('small',meta.join(' · '),'compact-task-meta');if(task.remind){const bell=node('span','','compact-task-bell');bell.setAttribute('aria-label','Reminder on');bell.title='Reminder on';bell.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="12" height="12"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>';m.append(bell)}details.append(m)}
+    const meta = [task.due ? (task.due===today?'Today':formatDay(task.due,{day:'numeric',month:'short'})) : '',task.time || '',task.done&&completionDay(task)===today?'Completed today':!task.done&&task.remind?'Reminder on':''].filter(Boolean);
+    if(meta.length)details.append(node('small',meta.join(' · '),'compact-task-meta'));
     label.append(toggle,details);
     row.append(label);
     if (id === 'allTasks') {
@@ -1235,4 +1235,6 @@ html body #allTasks .task .remove{min-height:30px!important;height:30px!importan
 #todayList .clarity-task-clip>.task{margin-bottom:5px!important}
 @media(max-width:600px){#overview .overview-task-head .task-ring{width:96px;height:96px;flex-basis:96px}#overview .overview-task-head .task-ring strong{font-size:24px}#overview .overview-tasks{gap:8px}}
 @media(prefers-reduced-motion:reduce){#todayList .task .details strong,#allTasks .task .details strong{transition:none!important}}
+</style><style>
+#todayList .task .compact-task-meta,#allTasks .task .compact-task-meta{display:block;white-space:normal;overflow-wrap:anywhere}
 </style></html>
