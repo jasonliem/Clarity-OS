@@ -492,10 +492,13 @@ function renderTasks(id, tasks) {
     };
     const details = node('span','','details');
     details.append(node('strong',task.title));
-    const meta = [task.due ? (task.due===today?'Today':formatDay(task.due,{day:'numeric',month:'short'})) : '',task.time || '',task.done&&completionDay(task)===today?'Completed today':!task.done&&task.remind?'Reminder on':''].filter(Boolean);
+    const meta = [task.due ? (task.due===today?'Today':formatDay(task.due,{day:'numeric',month:'short'})) : '',task.time || '',task.done&&completionDay(task)===today?'Completed today':''].filter(Boolean);
     if(meta.length)details.append(node('small',meta.join(' · '),'compact-task-meta'));
     label.append(toggle,details);
     row.append(label);
+    const bell=node('span','','task-bell-slot');
+    if(task.remind){bell.setAttribute('role','img');bell.setAttribute('aria-label','Reminder on');bell.title='Reminder on';bell.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>'}else bell.setAttribute('aria-hidden','true');
+    row.append(bell);
     if (id === 'allTasks') {
       const remove = node('button','×','remove');
       remove.setAttribute('aria-label','Remove ' + task.title);
@@ -1237,4 +1240,9 @@ html body #allTasks .task .remove{min-height:30px!important;height:30px!importan
 @media(prefers-reduced-motion:reduce){#todayList .task .details strong,#allTasks .task .details strong{transition:none!important}}
 </style><style>
 #todayList .task .compact-task-meta,#allTasks .task .compact-task-meta{display:block;white-space:normal;overflow-wrap:anywhere}
+</style><style>
+#todayList .task .task-bell-slot,#allTasks .task .task-bell-slot{display:flex;align-items:center;justify-content:center;flex:0 0 20px;width:20px;align-self:center;color:var(--orbit-accent,#a9bfff);pointer-events:none;text-decoration:none}
+.task-bell-slot svg{width:16px;height:16px;display:block;flex:none}
+#todayList .task.done .task-bell-slot,#allTasks .task.done .task-bell-slot{opacity:.48}
+#allTasks .task .remove{flex-shrink:0}
 </style></html>
