@@ -341,7 +341,7 @@ function icon(key) {
 }
 const storageKey = 'clarity-cosmos-preview-5';
 const dateParts = Object.fromEntries(new Intl.DateTimeFormat('en', {timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone, year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(new Date()).map(({type,value}) => [type,value]));
-const today = [dateParts.year,dateParts.month,dateParts.day].join('-');
+let today = [dateParts.year,dateParts.month,dateParts.day].join('-');
 byId('date').textContent = new Intl.DateTimeFormat('en-GB', {timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone, weekday:'short', month:'short', day:'numeric'}).format(new Date());
 function shiftSample(offset) { const d=new Date(today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+offset);return d.toISOString().slice(0,10); }
 const demo = {
@@ -361,6 +361,8 @@ const demo = {
 };
 let data = demo;
 try { data = JSON.parse(localStorage.getItem(storageKey)) || demo; } catch {}
+function completionDay(t){return t.completedOn||t.due||''}
+function tasksForDay(day){return data.tasks.filter(t=>t.due===day||(t.done&&completionDay(t)===day)||(day===today&&(!t.done&&(!t.due||t.due<day))))}
 let showBalance = true;
 let selectedMonth=today.slice(0,7);
 let selectedDay = today;
@@ -381,9 +383,9 @@ function schedule(){
  byId('taskMonth').textContent=formatDay(first,{month:'long',year:'numeric'});
  const cells=['M','T','W','T','F','S','S'].map(x=>node('small',x,'weekday'));
  for(let i=0;i<offset;i++)cells.push(node('span'));
- for(let i=1;i<=days;i++){const day=calendarMonth+'-'+String(i).padStart(2,'0'),b=node('button',String(i),'ghost');b.setAttribute('aria-pressed',String(day===selectedDay));b.setAttribute('aria-label',formatDay(day,{dateStyle:'full'}));if(data.tasks.some(t=>t.due===day))b.classList.add('has-task');b.onclick=()=>{selectedDay=day; schedule()};cells.push(b)}
+ for(let i=1;i<=days;i++){const day=calendarMonth+'-'+String(i).padStart(2,'0'),b=node('button',String(i),'ghost');b.setAttribute('aria-pressed',String(day===selectedDay));b.setAttribute('aria-label',formatDay(day,{dateStyle:'full'}));if(data.tasks.some(t=>t.due===day||(t.done&&completionDay(t)===day)))b.classList.add('has-task');b.onclick=()=>{selectedDay=day; schedule()};cells.push(b)}
  byId('week').replaceChildren(...cells);byId('agendaDate').textContent=formatDay(selectedDay,{dateStyle:'full'});
- const daily=data.tasks.filter(t=>t.due===selectedDay||(!t.due&&selectedDay===today));const done=daily.filter(t=>t.done).length,pct=daily.length?Math.round(done/daily.length*100):0;
+ const daily=tasksForDay(selectedDay);const done=daily.filter(t=>t.done).length,pct=daily.length?Math.round(done/daily.length*100):0;
  byId('taskCount').textContent=done+' of '+daily.length;byId('taskPercent').textContent=pct+'%';byId('taskFill').style.strokeDashoffset=100-pct;byId('taskFill').closest('.task-ring').setAttribute('aria-valuenow',pct);byId('taskRemaining').textContent=(daily.length-done)+' remaining';byId('taskMotivation').textContent=daily.length&&pct===100?'All done. Enjoy your day!':'One step at a time.';
  byId('taskProgressDate').textContent=selectedDay===today?"Today's progress":'Progress · '+formatDay(selectedDay,{day:'numeric',month:'short'});byId('taskListTitle').textContent=selectedDay===today?"Today's tasks":formatDay(selectedDay,{day:'numeric',month:'long'});
  const urgent=data.tasks.filter(t=>!t.done&&t.remind&&t.due&&t.due<=today);byId('taskReminderTitle').textContent=urgent.length?'A little heads-up.':daily.length&&done===daily.length?'Look at you go!':'One step at a time.';byId('taskReminderText').textContent=urgent.length?urgent[0].title+' · '+(urgent[0].due<today?'Overdue':'Due today'):daily.length&&done===daily.length?'Everything is checked off. Enjoy your day!':'Focus on what matters most.';
@@ -474,8 +476,10 @@ function renderTasks(id, tasks) {
     toggle.checked = task.done;
     toggle.onchange = () => {
       const checked=toggle.checked;
-      const disappears=(id==='todayList'&&checked&&task.due&&task.due<today)||(id==='allTasks'&&((taskFilter==='pending'&&checked)||(taskFilter==='done'&&!checked)));
+      const disappears=(id==='allTasks'&&((taskFilter==='pending'&&checked)||(taskFilter==='done'&&!checked)));
       task.done=checked;
+      if(checked)task.completedOn=today;else delete task.completedOn;
+      try{localStorage.setItem(storageKey,JSON.stringify(data))}catch{}
       const save=()=>persist(checked?'Task completed.':'Task reopened.');
       if(matchMedia('(prefers-reduced-motion: reduce)').matches){save();return}
       row.classList.toggle('done',checked);
@@ -488,7 +492,7 @@ function renderTasks(id, tasks) {
     };
     const details = node('span','','details');
     details.append(node('strong',task.title));
-    const meta = [task.due ? (task.due===today?'Today':formatDay(task.due,{day:'numeric',month:'short'})) : '',task.time || '',task.remind ? 'Reminder on' : ''].filter(Boolean);
+    const meta = [task.due ? (task.due===today?'Today':formatDay(task.due,{day:'numeric',month:'short'})) : '',task.time || '',task.remind ? 'Reminder on' : '',task.done&&task.completedOn===today&&task.due!==today?'Completed today':''].filter(Boolean);
     if (meta.length) details.append(node('small',meta.join(' · ')));
     label.append(toggle,details);
     row.append(label);
@@ -500,7 +504,7 @@ function renderTasks(id, tasks) {
     }
     const wrap=node('li','','clarity-task-wrap'),clip=node('div','','clarity-task-clip');
     row.setAttribute('role','presentation');
-    clip.append(row);wrap.append(clip);list.append(wrap);
+    wrap.dataset.taskId=String(task.id);clip.append(row);wrap.append(clip);list.append(wrap);
   }
 }
 function animateOverviewPercent(value){const el=byId('percent'), target=parseInt(value), start=parseInt(el.textContent)||0; if(el.dataset.target===value)return;el.dataset.target=value;cancelAnimationFrame(Number(el.dataset.frame)||0);if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=value;return}const t=performance.now();function step(now){const p=Math.min(1,(now-t)/650);el.textContent=Math.round(start+(target-start)*(1-Math.pow(1-p,3)))+'%';if(p<1)el.dataset.frame=requestAnimationFrame(step)}el.dataset.frame=requestAnimationFrame(step)}
@@ -526,8 +530,8 @@ function openBalanceAdjustment(name){
   preview();d.showModal();
 }
 function render() {
-  const daily = data.tasks.filter(t => !t.due || t.due === today);
-  const due = data.tasks.filter(t => !t.due || t.due === today || (!t.done && t.due < today));
+  const daily = tasksForDay(today);
+  const due = daily;
   const done = daily.filter(t => t.done).length;
   const percent = (daily.length ? Math.round(done / daily.length * 100) : 0) + '%';
   byId('ring').style.setProperty('--progress', percent);
@@ -1176,4 +1180,32 @@ html body .rail.clarity-fluid button[data-page]:active{transform:scale(.94)}
 #todayList .task .details strong::after,#allTasks .task .details strong::after{content:'';position:absolute;left:0;top:52%;width:100%;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 250ms ease}
 #todayList .task.done .details strong::after,#allTasks .task.done .details strong::after{transform:scaleX(1)}
 @media(prefers-reduced-motion:reduce){#todayList .clarity-task-wrap,#allTasks .clarity-task-wrap,#todayList .task .details strong::after,#allTasks .task .details strong::after{transition:none!important}}
-</style></html>
+</style><script>
+(()=>{const key=storageKey+'.dailyRollover',reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;let played='',busy=false;
+try{played=localStorage.getItem(key)||''}catch{}
+const localDay=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+function mark(){played=today;try{localStorage.setItem(key,today)}catch{}}
+function active(){return document.querySelector('.screen:not([hidden])')?.id}
+function entrance(list){if(reduce())return;[...list.children].slice(0,10).forEach((r,i)=>r.animate([{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'translateY(0)'}],{duration:460,delay:i*110,easing:'cubic-bezier(.18,.75,.22,1)',fill:'both'}))}
+async function morning(){const page=active();if(busy||played===today||!['overview','tasks'].includes(page)||(page==='tasks'&&(selectedDay!==today||taskFilter!=='all')))return;
+const list=byId(page==='overview'?'todayList':'allTasks'),y=shiftDay(today,-1),completed=data.tasks.filter(t=>t.done&&completionDay(t)===y),current=tasksForDay(today),carry=current.filter(t=>!t.done&&(!t.due||t.due<today)),incoming=current.filter(t=>!carry.includes(t));
+mark();if(reduce()||!completed.length){entrance(list);return}
+busy=true;const day=today,wait=ms=>new Promise(r=>setTimeout(r,ms)),valid=()=>active()===page&&today===day&&(page!=='tasks'||selectedDay===today&&taskFilter==='all');
+const count=byId(page==='overview'?'count':'taskCount'),pct=byId(page==='overview'?'percent':'taskPercent');
+function progress(n,total){const p=total?Math.round(n/total*100):0;count.textContent=n+' of '+total;if(page==='overview'){byId('ring').style.setProperty('--progress',p+'%');animateOverviewPercent(p+'%')}else{pct.textContent=p+'%';byId('taskFill').style.strokeDashoffset=100-p;byId('taskFill').closest('.task-ring').setAttribute('aria-valuenow',p);byId('taskRemaining').textContent=(total-n)+' remaining'}}
+const old=[...completed,...carry],previous=list.style.overflow;
+try{list.inert=true;list.style.overflow='hidden';renderTasks(list.id,old);const rows=[...list.children];rows.forEach((w,i)=>{if(i<completed.length){w.querySelector('.task').classList.remove('done');w.querySelector('input').checked=false}});progress(0,old.length);entrance(list);await wait(460+Math.min(rows.length,10)*110);if(!valid()||rows[0]?.parentNode!==list)return;
+for(let i=0;i<completed.length;i++){const w=rows[i],row=w.querySelector('.task'),input=w.querySelector('input');row.classList.add('done');input.checked=true;input.animate([{transform:'scale(1)'},{transform:'scale(.82)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:240});progress(i+1,old.length);await wait(240);if(!valid()||w.parentNode!==list)return}
+await wait(320);if(!valid()||rows[0]?.parentNode!==list)return;
+const oldHeight=rows.slice(0,completed.length).reduce((n,w)=>n+w.getBoundingClientRect().height,0);
+const savedRows=rows.slice(completed.length);renderTasks(list.id,incoming);const newRows=[...list.children].filter(w=>w.classList.contains('clarity-task-wrap'));list.replaceChildren(...rows,...newRows);
+const track=document.createElement('li');track.style.cssText='list-style:none;flex:none;min-height:0';track.append(...list.children);list.append(track);
+track.animate([{transform:'translateY(0)'},{transform:'translateY(-'+oldHeight+'px)'}],{duration:720,easing:'cubic-bezier(.32,.72,.25,1)',fill:'forwards'});
+newRows.forEach((w,i)=>w.animate([{opacity:0,transform:'translateY(22px)'},{opacity:1,transform:'translateY(0)'}],{delay:120+i*100,duration:560,easing:'cubic-bezier(.18,.75,.22,1)',fill:'both'}));
+await wait(240);if(!valid()||track.parentNode!==list)return;progress(current.filter(t=>t.done).length,current.length);await wait(580);
+}finally{list.inert=false;list.style.overflow=previous;busy=false;render()}}
+const nav=navigate;navigate=function(page){nav(page);setTimeout(morning,80)};
+function check(){const now=localDay();if(now!==today&&!busy){const prev=today;today=now;if(selectedDay===prev){selectedDay=now;calendarMonth=now.slice(0,7)}byId('date').textContent=formatDay(now,{weekday:'short',month:'short',day:'numeric'});render()}if(!document.hidden)morning()}
+setTimeout(check,1500);setInterval(check,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+})();
+</script></html>
