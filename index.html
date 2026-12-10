@@ -472,7 +472,18 @@ function renderTasks(id, tasks) {
     const toggle = node('input');
     toggle.type = 'checkbox';
     toggle.checked = task.done;
-    toggle.onchange = () => { task.done = toggle.checked; persist(task.done ? 'Task completed.' : 'Task reopened.'); };
+    toggle.onchange = () => {
+      const checked=toggle.checked;
+      const disappears=(id==='todayList'&&checked&&task.due&&task.due<today)||(id==='allTasks'&&((taskFilter==='pending'&&checked)||(taskFilter==='done'&&!checked)));
+      task.done=checked;
+      if(!disappears||matchMedia('(prefers-reduced-motion: reduce)').matches){persist(checked?'Task completed.':'Task reopened.');return}
+      row.classList.toggle('done',checked);
+      toggle.disabled=true;
+      const list=byId(id),h=row.getBoundingClientRect().height,cs=getComputedStyle(row),gap=parseFloat(getComputedStyle(list).rowGap)||0;
+      row.style.boxSizing='border-box';row.style.overflow='hidden';
+      const a=row.animate([{opacity:1,height:h+'px',minHeight:h+'px',paddingTop:cs.paddingTop,paddingBottom:cs.paddingBottom,marginBottom:'0px',borderTopWidth:cs.borderTopWidth,borderBottomWidth:cs.borderBottomWidth},{opacity:1,height:h+'px',minHeight:h+'px',offset:.3},{opacity:0,height:'0px',minHeight:'0px',paddingTop:'0px',paddingBottom:'0px',marginBottom:-gap+'px',borderTopWidth:'0px',borderBottomWidth:'0px'}],{duration:400,easing:'cubic-bezier(.22,.75,.25,1)',fill:'forwards'});
+      let saved=false;const finish=()=>{if(saved)return;saved=true;persist(checked?'Task completed.':'Task reopened.');a.cancel()};a.onfinish=finish;a.oncancel=finish;setTimeout(finish,460);
+    };
     const details = node('span','','details');
     details.append(node('strong',task.title));
     const meta = [task.due ? (task.due===today?'Today':formatDay(task.due,{day:'numeric',month:'short'})) : '',task.time || '',task.remind ? 'Reminder on' : ''].filter(Boolean);
