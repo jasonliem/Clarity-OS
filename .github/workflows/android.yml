@@ -36,7 +36,8 @@ jobs:
           for f in manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png; do
             if [ -f "../$f" ]; then cp "../$f" www/; fi
           done
-          printf '%s\n' 'self.addEventListener("install",()=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil((async()=>{for(const k of await caches.keys())await caches.delete(k);await self.clients.claim();await self.registration.unregister();for(const c of await self.clients.matchAll({type:"window"}))c.navigate(c.url)})()));' > www/sw.js
+          printf '%s\n' 'self.addEventListener("install",()=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil((async()=>{for(const k of await caches.keys())await caches.delete(k);await self.registration.unregister()})()));' > www/sw.js
+          python -c "from pathlib import Path; p=Path('www/index.html'); s=p.read_text(); s=s.replace(\"if ('serviceWorker' in navigator && location.protocol === 'https:')\",\"if (false)\"); p.write_text(s)"
           node -e "const fs=require('fs');let p='www/index.html';let s=fs.readFileSync(p,'utf8');s=s.replace(/<script src=\"https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2\.49\.4\/dist\/umd\/supabase\.js\"><\/script>/,'<script src=\"supabase.js\"></script>');fs.writeFileSync(p,s)"
           curl --fail --retry 3 -L https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js -o www/supabase.js
       - run: npx cap add android
