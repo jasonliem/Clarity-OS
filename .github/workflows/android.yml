@@ -157,6 +157,57 @@ jobs:
           app.set('{'+ns+'}roundIcon','@mipmap/clarity_pwa_round')
           tree.write(manifest,encoding='utf-8',xml_declaration=True)
           PY
+      - name: Refine Aura widget layout
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as E
+          b=Path('android/app/src/main')
+          ns='http://schemas.android.com/apk/res/android'
+          E.register_namespace('android',ns)
+          def a(k): return '{'+ns+'}'+k
+          p=b/'res/layout/clarity_widget.xml'
+          root=E.parse(p).getroot()
+          def find(id): return next(x for x in root.iter() if x.get(a('id'))=='@+id/'+id)
+          def el(tag,**kw): return E.Element(tag,{a(k):v for k,v in kw.items()})
+          task,cash=find('taskbox'),find('cashbox')
+          root.remove(task);root.remove(cash)
+          row=el('LinearLayout',layout_width='match_parent',layout_height='0dp',layout_weight='1',orientation='horizontal',layout_marginTop='8dp')
+          root.insert(3,row)
+          for card in (task,cash):
+              card.set(a('layout_width'),'0dp');card.set(a('layout_weight'),'1');card.set(a('layout_height'),'match_parent');card.set(a('layout_marginTop'),'0dp');card.set(a('padding'),'8dp');card.set(a('background'),'@drawable/widget_card')
+              row.append(card)
+          cash.set(a('layout_marginStart'),'8dp')
+          title=el('TextView',layout_width='match_parent',layout_height='wrap_content',text="Today's tasks",textSize='12sp',textColor='#eef1ff')
+          task.insert(0,title)
+          progress=find('progress');task.remove(progress)
+          checks=[find('check'+str(i)) for i in range(3)]
+          for x in checks: task.remove(x)
+          body=el('LinearLayout',layout_width='match_parent',layout_height='0dp',layout_weight='1',gravity='center_vertical',orientation='horizontal')
+          ring=el('ImageView',id='@+id/ring',layout_width='0dp',layout_weight='1',layout_height='64dp',scaleType='fitCenter',contentDescription='Task progress')
+          body.append(ring)
+          stack=el('LinearLayout',layout_width='0dp',layout_weight='2',layout_height='wrap_content',orientation='vertical',layout_marginStart='4dp')
+          for x in checks: x.set(a('textSize'),'11sp');stack.append(x)
+          body.append(stack);task.insert(1,body)
+          find('tasks').set(a('textSize'),'10sp')
+          find('cash').set(a('textSize'),'17sp');find('cash').set(a('maxLines'),'1');find('cash').set(a('ellipsize'),'end')
+          for x in list(root):
+              if x.tag=='LinearLayout' and x is not row and x.get(a('layout_weight'))=='1': root.remove(x)
+          brand=find('brand');root.remove(brand)
+          header=el('LinearLayout',layout_width='match_parent',layout_height='wrap_content',gravity='center_vertical')
+          brand.set(a('layout_width'),'0dp');brand.set(a('layout_weight'),'1');header.append(brand)
+          header.append(el('ImageView',id='@+id/openapp',layout_width='32dp',layout_height='32dp',src='@mipmap/clarity_pwa_icon',contentDescription='Open Clarity OS'))
+          root.insert(0,header)
+          root.set(a('padding'),'12dp')
+          E.ElementTree(root).write(p,encoding='unicode')
+          (b/'res/drawable/widget_card.xml').write_text('<shape xmlns:android="'+ns+'"><corners android:radius="14dp"/><solid android:color="#22242b"/><stroke android:width="1dp" android:color="#22ffffff"/></shape>')
+          j=next((b/'java').rglob('ClarityWidget.java'))
+          s=j.read_text().replace('v.setProgressBar(R.id.progress,100,j.optInt("progress",0),false);','')
+          anchor='int[] ids={R.id.task,'
+          s=s.replace(anchor,'int total=list==null?0:list.length(),completed=0;for(int k=0;k<total;k++){JSONObject t=list.optJSONObject(k);if(t!=null&&checks.optBoolean(t.optString("id"),t.optBoolean("done")))completed++;}int pct=total==0?0:Math.round(100f*completed/total);android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(160,160,android.graphics.Bitmap.Config.ARGB_8888);android.graphics.Canvas canvas=new android.graphics.Canvas(bitmap);android.graphics.Paint paint=new android.graphics.Paint(3);paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(10);paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);paint.setColor(0x33ffffff);canvas.drawCircle(80,80,65,paint);paint.setColor(accent);canvas.drawArc(15,15,145,145,-90,pct*3.6f,false,paint);paint.setStyle(android.graphics.Paint.Style.FILL);paint.setTextSize(38);paint.setTextAlign(android.graphics.Paint.Align.CENTER);paint.setColor(fg);canvas.drawText(pct+"%",80,93,paint);v.setImageViewBitmap(R.id.ring,bitmap);v.setTextViewText(R.id.tasks,completed+" of "+total+" completed");v.setOnClickPendingIntent(R.id.openapp,PendingIntent.getActivity(c,id*32+15,new Intent(c,MainActivity.class).putExtra("widgetAction","home"),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));'+anchor)
+          s=s.replace('t!=null&&h>=310','t!=null&&h>=180').replace('h>=235','h>=180')
+          j.write_text(s)
+          PY
       - run: npx cap sync android
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
