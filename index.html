@@ -1489,11 +1489,15 @@ html.clarity-android #accountBento:not([open]){height:auto}
 html:has(#clarityIntro),html:has(#clarityIntro) body{overflow:hidden!important}
 </style><style>
 html body #entry .aura-amount-box{position:relative}
-html body #entry .aura-roll{position:absolute;left:10px;right:10px;bottom:4px;height:48px;display:flex;flex-direction:row-reverse;align-items:center;justify-content:center;pointer-events:none;font-size:clamp(20px,6vw,36px);font-weight:400;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+html body #entry .aura-roll{position:relative;flex:0 0 48px;height:48px;display:flex;flex-direction:row-reverse;align-items:center;justify-content:center;pointer-events:none;font-size:clamp(20px,6vw,36px);font-weight:400;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
 html body #entry .aura-roll:after{content:'Rp';margin-right:.12em}
 html body #entry .roll-slot{position:relative;display:block;width:.62em;height:1.35em;overflow:hidden}
 html body #entry .roll-slot.dot{width:.25em}
 html body #entry .roll-slot>span{position:absolute;inset:0;display:grid;place-items:center}
-html body #entry #amountField:has(#calcPanel[hidden]) #amount{color:transparent!important;caret-color:transparent!important}
+html body #entry #amountField:has(#calcPanel[hidden]) #amount{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;caret-color:transparent!important;pointer-events:none!important}
+html body #entry #amountField:has(#calcPanel[hidden]) #amount::placeholder{color:transparent!important;opacity:0!important}
+html body #entry #amountField:has(#calcPanel[hidden])>.aura-amount-box{padding:10px 10px 10px;gap:4px}
+html body #entry .aura-roll{line-height:1;overflow:hidden}
+html body #entry .aura-roll:after{margin-right:.2em}
 html body #entry #amountField:has(#calcPanel:not([hidden])) .aura-roll{display:none}
 </style></html>
