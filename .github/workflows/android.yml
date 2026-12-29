@@ -132,6 +132,31 @@ jobs:
           s=s.replace('extends BridgeActivity {','extends BridgeActivity {'+"\n private long lastBack=0;\n private boolean backPending=false;\n @Override public void onBackPressed(){ if(backPending)return; if(getBridge()==null){super.onBackPressed();return;} backPending=true;getBridge().getWebView().evaluateJavascript(\"typeof window.clarityAndroidBack === 'function' && window.clarityAndroidBack()\", result->{backPending=false;if(\"true\".equals(result)){lastBack=0;return;}long now=android.os.SystemClock.elapsedRealtime();if(now-lastBack<2000){finish();}else{lastBack=now;android.widget.Toast.makeText(this,\"Press back again to exit\",android.widget.Toast.LENGTH_SHORT).show();}}); }\n")
           p.write_text(s)
           PY
+      - name: Use existing PWA launcher artwork
+        run: |
+          mkdir -p www/icons
+          cp ../icons/*.png www/icons/
+          python -m pip install Pillow
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import xml.etree.ElementTree as ET
+          res=Path('android/app/src/main/res')
+          art=Image.open('../icons/icon-512.png').convert('RGBA')
+          for density,size in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
+              folder=res/('mipmap-'+density)
+              folder.mkdir(exist_ok=True)
+              for name in ['clarity_pwa_icon','clarity_pwa_round']:
+                  art.resize((size,size),Image.Resampling.LANCZOS).save(folder/(name+'.png'))
+          manifest=res.parent/'AndroidManifest.xml'
+          ns='http://schemas.android.com/apk/res/android'
+          ET.register_namespace('android',ns)
+          tree=ET.parse(manifest)
+          app=tree.getroot().find('application')
+          app.set('{'+ns+'}icon','@mipmap/clarity_pwa_icon')
+          app.set('{'+ns+'}roundIcon','@mipmap/clarity_pwa_round')
+          tree.write(manifest,encoding='utf-8',xml_declaration=True)
+          PY
       - run: npx cap sync android
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
