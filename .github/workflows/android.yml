@@ -208,6 +208,24 @@ jobs:
           s=s.replace('t!=null&&h>=310','t!=null&&h>=180').replace('h>=235','h>=180')
           j.write_text(s)
           PY
+      - name: Remove duplicate native splash artwork
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          res=Path('android/app/src/main/res')
+          ns='http://schemas.android.com/apk/res/android'
+          (res/'drawable/clarity_splash_blank.xml').write_text('<shape xmlns:android="'+ns+'"><solid android:color="#00000000"/></shape>')
+          for p in res.glob('values*/styles.xml'):
+              tree=ET.parse(p)
+              for style in tree.getroot().findall('style'):
+                  if 'Launch' not in style.get('name','') and 'SplashScreen' not in style.get('parent',''): continue
+                  for name,value in [('windowSplashScreenAnimatedIcon','@drawable/clarity_splash_blank'),('windowSplashScreenBackground','#000000'),('android:windowBackground','#000000')]:
+                      for item in list(style.findall('item')):
+                          if item.get('name')==name: style.remove(item)
+                      ET.SubElement(style,'item',name=name).text=value
+              tree.write(p,encoding='unicode')
+          PY
       - run: npx cap sync android
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
