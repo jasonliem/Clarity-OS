@@ -169,7 +169,7 @@ jobs:
           p=b/'res/layout/clarity_widget.xml'
           root=E.parse(p).getroot()
           def find(id): return next(x for x in root.iter() if x.get(a('id'))=='@+id/'+id)
-          def el(tag,**kw): return E.Element(tag,{a(k):v for k,v in kw.items()})
+          def el(tag,**kw): return E.Element(tag,{('style' if k=='style' else a(k)):v for k,v in kw.items()})
           task,cash=find('taskbox'),find('cashbox')
           root.remove(task);root.remove(cash)
           row=el('LinearLayout',layout_width='match_parent',layout_height='0dp',layout_weight='1',orientation='horizontal',layout_marginTop='8dp')
