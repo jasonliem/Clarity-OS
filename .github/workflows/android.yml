@@ -226,6 +226,77 @@ jobs:
                       ET.SubElement(style,'item',name=name).text=value
               tree.write(p,encoding='unicode')
           PY
+      - name: Match approved compact widget preview
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as E
+          b=Path('android/app/src/main')
+          ns='http://schemas.android.com/apk/res/android'
+          E.register_namespace('android',ns)
+          def a(k): return '{'+ns+'}'+k
+          def el(tag,**kw): return E.Element(tag,{a(k):v for k,v in kw.items()})
+          p=b/'res/layout/clarity_widget.xml'
+          root=E.parse(p).getroot()
+          def f(id): return next(x for x in root.iter() if x.get(a('id'))=='@+id/'+id)
+          def parent(x): return next(y for y in root.iter() if x in list(y))
+          def setv(x,**kw):
+              for k,v in kw.items(): x.set(a(k),v)
+          def label(id,text,size='11sp'):
+              return el('TextView',id='@+id/'+id,layout_width='match_parent',layout_height='wrap_content',text=text,textSize=size,textColor='#eef1ff',includeFontPadding='false',maxLines='1',ellipsize='end')
+          root.set(a('padding'),'16dp')
+          header=parent(f('brand'));g=f('greeting');root.remove(g);brand=f('brand');header.remove(brand)
+          h=el('LinearLayout',layout_width='0dp',layout_weight='1',layout_height='wrap_content',orientation='vertical')
+          setv(brand,layout_width='match_parent',layout_weight='0',textSize='10sp',includeFontPadding='false')
+          setv(g,textSize='19sp',maxLines='1',ellipsize='end',includeFontPadding='false',layout_marginTop='4dp')
+          h.append(brand);h.append(g);h.append(label('widgetdate','', '10sp'));header.insert(0,h)
+          setv(f('openapp'),layout_width='36dp',layout_height='36dp',background='@drawable/widget_card',clipToOutline='true')
+          task,cash=f('taskbox'),f('cashbox')
+          for card in (task,cash): setv(card,padding='10dp')
+          setv(task[0],textSize='12sp',includeFontPadding='false')
+          setv(f('tasks'),includeFontPadding='false',layout_marginTop='5dp',maxLines='1')
+          setv(f('ring'),layout_height='72dp')
+          for i in range(3): setv(f('check'+str(i)),minHeight='24dp',gravity='center_vertical',includeFontPadding='false')
+          for x in list(cash): cash.remove(x)
+          top=el('LinearLayout',layout_width='match_parent',layout_height='wrap_content',gravity='center_vertical')
+          t=label('cash_title','Cash flow','12sp');setv(t,layout_width='0dp',layout_weight='1');top.append(t)
+          top.append(el('ImageView',id='@+id/eye',layout_width='20dp',layout_height='20dp',src='@drawable/widget_eye',contentDescription='Toggle balance'))
+          cash.append(top)
+          cash.append(el('TextView',id='@+id/cash',layout_width='match_parent',layout_height='wrap_content',textSize='17sp',textStyle='bold',maxLines='1',ellipsize='end',includeFontPadding='false',layout_marginTop='7dp'))
+          cash.append(label('widgetmonth','','10sp'))
+          cash.append(el('LinearLayout',layout_width='match_parent',layout_height='0dp',layout_weight='1'))
+          for id,title,bar,color in [('details','Income','income_bar','#a9cbbf'),('expensedetail','Expenses','expense_bar','#d5a2ae')]:
+              line=el('LinearLayout',layout_width='match_parent',layout_height='wrap_content',gravity='center_vertical')
+              l=label(id+'_label',title,'10sp');setv(l,layout_width='0dp',layout_weight='1',textColor=color);line.append(l)
+              v=label(id,'','10sp');setv(v,layout_width='wrap_content',gravity='end');line.append(v);cash.append(line)
+              cash.append(el('ProgressBar',id='@+id/'+bar,style='?android:attr/progressBarStyleHorizontal',layout_width='match_parent',layout_height='4dp',max='100',progressTint=color,progressBackgroundTint='#33ffffff',layout_marginTop='3dp',layout_marginBottom='5dp'))
+          actions=parent(parent(f('task')))
+          setv(actions,layout_marginTop='8dp')
+          for i,x in enumerate(actions):
+              setv(x,layout_height='50dp',background='@drawable/widget_card',gravity='center',layout_marginStart='0dp' if i==0 else '6dp')
+              setv(x[0],layout_width='22dp',layout_height='22dp')
+              setv(x[1],includeFontPadding='false',layout_marginTop='3dp')
+          E.ElementTree(root).write(p,encoding='unicode')
+          d=b/'res/drawable'
+          (d/'widget_card.xml').write_text('<shape xmlns:android="'+ns+'"><corners android:radius="14dp"/><gradient android:angle="315" android:startColor="#262831" android:endColor="#171719"/></shape>')
+          def vector(name,path):
+              (d/(name+'.xml')).write_text('<vector xmlns:android="'+ns+'" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:pathData="'+path+'" android:strokeColor="#eef1ff" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/></vector>')
+          vector('widget_eye','M2 12Q12 0 22 12Q12 24 2 12M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0')
+          vector('widget_eye_off','M3 3L21 21M2 12Q5 8 8 7M11 6Q17 5 22 12Q20 15 17 17M14 18Q7 19 2 12')
+          vector('widget_expense','M6 6L18 18M10 18H18V10')
+          vector('widget_income','M6 18L18 6M10 6H18V14')
+          j=next((b/'java').rglob('ClarityWidget.java'))
+          s=j.read_text()
+          s=s.replace('v.setTextViewText(R.id.eye,hide?"Show":"Hide");','v.setImageViewResource(R.id.eye,hide?R.drawable.widget_eye_off:R.drawable.widget_eye);')
+          s=s.replace('R.id.brand,R.id.eye,R.id.task','R.id.brand,R.id.task')
+          s=s.replace('hide?"Income •••": "Income "+j.optString("income","—")','hide?"••••":compact(j.optString("income","—"))').replace('hide?"Expense •••":"Expense "+j.optString("expense","—")','hide?"••••":compact(j.optString("expense","—"))')
+          s=s.replace('hide?"••••••":j.optString("cash","—")','hide?"••••••":compact(j.optString("cash","—"))')
+          s=s.replace('static void draw(Context c,','static double amount(String s){try{return Double.parseDouble(s.replaceAll("[^0-9]",""));}catch(Exception e){return 0;}} static String compact(String s){double n=amount(s);if(n>=1000000)return (s.contains("-")?"-":"")+String.format(java.util.Locale.US,"Rp%.2f jt",n/1000000);return s;} static void draw(Context c,')
+          s=s.replace('v.setTextColor(R.id.details,Color.rgb(116,213,160));v.setTextColor(R.id.expensedetail,Color.rgb(255,139,146));','v.setTextColor(R.id.details,fg);v.setTextColor(R.id.expensedetail,fg);v.setTextColor(R.id.cash_title,fg);v.setTextColor(R.id.widgetdate,fg);v.setTextColor(R.id.widgetmonth,fg);v.setTextViewText(R.id.widgetdate,new java.text.SimpleDateFormat("EEEE, d MMMM",java.util.Locale.ENGLISH).format(new java.util.Date()));v.setTextViewText(R.id.widgetmonth,new java.text.SimpleDateFormat("MMMM yyyy",java.util.Locale.ENGLISH).format(new java.util.Date()));double inc=amount(j.optString("income")),exp=amount(j.optString("expense")),max=Math.max(1,Math.max(inc,exp));v.setProgressBar(R.id.income_bar,100,hide?0:(int)(100*inc/max),false);v.setProgressBar(R.id.expense_bar,100,hide?0:(int)(100*exp/max),false);')
+          s=s.replace('int total=list==null','v.setInt(R.id.expenseicon,"setColorFilter",0xffd5a2ae);v.setInt(R.id.incomeicon,"setColorFilter",0xffa9cbbf);v.setInt(R.id.eye,"setColorFilter",accent);int total=list==null')
+          s=s.replace('v.setTextViewText(rows[k],(done?"☑  ":"☐  ")+t.optString("title"));','android.text.SpannableString line=new android.text.SpannableString((done?"☑  ":"☐  ")+t.optString("title"));if(done)line.setSpan(new android.text.style.StrikethroughSpan(),3,line.length(),0);v.setTextViewText(rows[k],line);')
+          j.write_text(s)
+          PY
       - run: npx cap sync android
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
