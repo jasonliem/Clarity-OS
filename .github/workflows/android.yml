@@ -297,6 +297,20 @@ jobs:
           s=s.replace('v.setTextViewText(rows[k],(done?"☑  ":"☐  ")+t.optString("title"));','android.text.SpannableString line=new android.text.SpannableString((done?"☑  ":"☐  ")+t.optString("title"));if(done)line.setSpan(new android.text.style.StrikethroughSpan(),3,line.length(),0);v.setTextViewText(rows[k],line);')
           j.write_text(s)
           PY
+      - name: Normalize Android layout style attributes
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          ns='http://schemas.android.com/apk/res/android'
+          ET.register_namespace('android',ns)
+          for p in Path('android/app/src/main/res/layout').glob('clarity_widget*.xml'):
+              tree=ET.parse(p)
+              for node in tree.iter():
+                  key='{'+ns+'}style'
+                  if key in node.attrib: node.set('style',node.attrib.pop(key))
+              tree.write(p,encoding='unicode')
+          PY
       - run: npx cap sync android
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
